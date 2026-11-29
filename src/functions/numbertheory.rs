@@ -88,12 +88,17 @@ fn lcm_two(a: u64, b: u64) -> CalcResult<u64> {
 }
 
 /// The prime factorization of `n` as `(prime, exponent)` pairs in
-/// increasing order of prime, via trial division. `n = 1` yields an empty
-/// list (the empty product).
+/// increasing order of prime, via trial division by `2` and then odd
+/// candidates up to the square root of what remains. Stops early once the
+/// remainder left to factor passes [`is_prime_u64`], so a prime (or a small
+/// cofactor times a large prime) doesn't cost a full `sqrt(n)` scan. `n = 1`
+/// yields an empty list (the empty product).
 fn prime_factorize(mut n: u64) -> Vec<(u64, u32)> {
     let mut factors = Vec::new();
     let mut p = 2u64;
-    while p * p <= n {
+    let mut remainder_is_prime = is_prime_u64(n);
+    // `p <= n / p` rather than `p * p <= n`, which could overflow `u64`.
+    while !remainder_is_prime && p <= n / p {
         if n.is_multiple_of(p) {
             let mut exp = 0u32;
             while n.is_multiple_of(p) {
@@ -101,8 +106,10 @@ fn prime_factorize(mut n: u64) -> Vec<(u64, u32)> {
                 exp += 1;
             }
             factors.push((p, exp));
+            // Only re-test primality when the remainder changes.
+            remainder_is_prime = is_prime_u64(n);
         }
-        p += 1;
+        p += if p == 2 { 1 } else { 2 };
     }
     if n > 1 {
         factors.push((n, 1));
@@ -223,23 +230,15 @@ pub fn moebius(n: f64) -> CalcResult<f64> {
     if n == 1 {
         return Ok(1.0);
     }
-    let mut m = n;
-    let mut distinct_factors = 0;
-    let mut p = 2u64;
-    while p * p <= m {
-        if m % p == 0 {
-            m /= p;
-            if m % p == 0 {
-                return Ok(0.0);
-            }
-            distinct_factors += 1;
-        }
-        p += 1;
+    let factors = prime_factorize(n);
+    if factors.iter().any(|&(_, e)| e > 1) {
+        return Ok(0.0);
     }
-    if m > 1 {
-        distinct_factors += 1;
-    }
-    Ok(if distinct_factors % 2 == 0 { 1.0 } else { -1.0 })
+    Ok(if factors.len().is_multiple_of(2) {
+        1.0
+    } else {
+        -1.0
+    })
 }
 
 /// The Mersenne number `2^p - 1` for a given exponent `p`.
@@ -411,21 +410,37 @@ pub fn phi(n: f64) -> CalcResult<f64> {
         return Err(CalcError::DomainError("phi".to_string()));
     }
     let mut result = n;
-    let mut m = n;
-    let mut p = 2u64;
-    while p * p <= m {
-        if m % p == 0 {
-            while m % p == 0 {
-                m /= p;
-            }
-            result -= result / p;
-        }
-        p += 1;
-    }
-    if m > 1 {
-        result -= result / m;
+    for (p, _) in prime_factorize(n) {
+        result -= result / p;
     }
     Ok(result as f64)
+}
+
+/// The prime factorization of `n` formatted as text, e.g. `factor(360) =
+/// "2^3 * 3^2 * 5"`: primes in increasing order, joined by ` * `, with a
+/// `^e` suffix only on repeated factors. The result is itself a valid
+/// expression that evaluates back to `n`. `factor(1) = "1"` (the empty
+/// product), a prime returns itself, and `0` is a domain error since it
+/// has no prime factorization.
+pub fn factor(n: f64) -> CalcResult<String> {
+    let n = non_negative_integer("factor", n)?;
+    if n == 0 {
+        return Err(CalcError::DomainError("factor".to_string()));
+    }
+    if n == 1 {
+        return Ok("1".to_string());
+    }
+    let terms: Vec<String> = prime_factorize(n)
+        .into_iter()
+        .map(|(p, e)| {
+            if e == 1 {
+                p.to_string()
+            } else {
+                format!("{p}^{e}")
+            }
+        })
+        .collect();
+    Ok(terms.join(" * "))
 }
 
 /// The primorial `n#`: the product of all primes `<= n` (`primorial(0) = 1`
@@ -908,8 +923,64 @@ mod tests {
     }
 
     #[test]
+    fn prime_factorize_matches_known_values() {
+        assert_eq!(prime_factorize(1), vec![]);
+        assert_eq!(prime_factorize(2), vec![(2, 1)]);
+        assert_eq!(prime_factorize(360), vec![(2, 3), (3, 2), (5, 1)]);
+        assert_eq!(prime_factorize(1024), vec![(2, 10)]);
+        assert_eq!(prime_factorize(49), vec![(7, 2)]);
+        // A small factor times a large prime stops as soon as the cofactor is prime.
+        assert_eq!(
+            prime_factorize(2 * 1_000_000_007),
+            vec![(2, 1), (1_000_000_007, 1)]
+        );
+        // Two primes: trial division finds 65537, then the prime cofactor ends the scan.
+        assert_eq!(
+            prime_factorize(65_537 * 4_294_967_311),
+            vec![(65_537, 1), (4_294_967_311, 1)]
+        );
+        // The largest u64 is composite: 3 * 5 * 17 * 257 * 641 * 65537 * 6700417.
+        assert_eq!(
+            prime_factorize(u64::MAX),
+            vec![
+                (3, 1),
+                (5, 1),
+                (17, 1),
+                (257, 1),
+                (641, 1),
+                (65_537, 1),
+                (6_700_417, 1)
+            ]
+        );
+    }
+
+    #[test]
+    fn factor_formats_prime_powers() {
+        assert_eq!(factor(360.0).unwrap(), "2^3 * 3^2 * 5");
+        assert_eq!(factor(1.0).unwrap(), "1");
+        assert_eq!(factor(2.0).unwrap(), "2");
+        assert_eq!(factor(97.0).unwrap(), "97");
+        assert_eq!(factor(1024.0).unwrap(), "2^10");
+        assert_eq!(factor(561.0).unwrap(), "3 * 11 * 17");
+        // The largest prime below 2^53 returns immediately via the primality check.
+        assert_eq!(factor(9_007_199_254_740_881.0).unwrap(), "9007199254740881");
+    }
+
+    #[test]
+    fn factor_rejects_zero_negative_and_fractional_input() {
+        for bad in [0.0, -6.0, 1.5] {
+            assert_eq!(
+                factor(bad),
+                Err(CalcError::DomainError("factor".to_string()))
+            );
+        }
+    }
+
+    #[test]
     fn carmichael_matches_known_values() {
         assert_eq!(carmichael(1.0).unwrap(), 1.0);
+        assert_eq!(carmichael(2.0).unwrap(), 1.0); // lambda(2) = 1
+        assert_eq!(carmichael(12.0).unwrap(), 2.0); // `lcm(lambda(4), lambda(3)) = lcm(2, 2)`
         assert_eq!(carmichael(8.0).unwrap(), 2.0);
         assert_eq!(carmichael(15.0).unwrap(), 4.0);
         assert_eq!(carmichael(561.0).unwrap(), 80.0);

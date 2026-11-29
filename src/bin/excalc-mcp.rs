@@ -40,7 +40,7 @@ impl ExcalcServer {
     }
 
     #[tool(
-        description = "Evaluate a math expression and return the result. Supports arithmetic operators, trig/hyperbolic/log functions, statistics functions, and base-conversion functions (hex/oct/bin) returning text; see excalc's README for the full list."
+        description = "Evaluate a math expression and return the result. Supports arithmetic operators, trig/hyperbolic/log functions, statistics functions, and text-returning functions (hex/oct/bin base conversion and factor prime factorization); see excalc's README for the full list."
     )]
     fn evaluate(
         &self,

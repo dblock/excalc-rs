@@ -1,7 +1,8 @@
 //! A flat, alphabetized catalog of every function name recognized by
 //! [`crate::eval::call_function`] plus the handful of names handled as
 //! special cases directly in [`crate::eval::eval`] (the composite/adaptive
-//! integration rules, `bisect`/`secant`, and `hex`/`oct`/`bin`), each paired
+//! integration rules, `bisect`/`secant`, and the text-returning
+//! `hex`/`oct`/`bin`/`factor`), each paired
 //! with its documented parameter names.
 //!
 //! This is used by the REPL (see [`crate::repl`]) for both function-name
@@ -91,6 +92,7 @@ pub const FUNCTIONS: &[(&str, &[&str])] = &[
     ("erf", &["x"]),
     ("erfc", &["x"]),
     ("f2c", &["f"]),
+    ("factor", &["n"]),
     ("factorial", &["n"]),
     ("fermat", &["k"]),
     ("fib", &["n"]),

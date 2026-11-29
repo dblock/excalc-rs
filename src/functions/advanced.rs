@@ -59,8 +59,10 @@ fn short_gamma(alpha: f64, infinity: f64) -> f64 {
 
 /// Extends the Gamma function to non-positive/non-integer `n` via the
 /// recurrence `Γ(n) = Γ(n+1) / n`, ported directly from `Factor`. `n` here is
-/// `x - 1` relative to the public `gamma(x)`, i.e. `factor(n) = Γ(n+1)`.
-fn factor(n: f64) -> CalcResult<f64> {
+/// `x - 1` relative to the public `gamma(x)`, i.e. `shifted_gamma(n) = Γ(n+1)`.
+/// Renamed from the original's `Factor` so it isn't confused with the
+/// unrelated prime-factorization `factor(n)` in `numbertheory`.
+fn shifted_gamma(n: f64) -> CalcResult<f64> {
     if n < 0.0 {
         if n.trunc() == n {
             // Gamma has a pole at every non-positive integer.
@@ -98,7 +100,7 @@ fn factor(n: f64) -> CalcResult<f64> {
 /// `Γ(x-1) = Γ(x) / (x-1)`. Domain error at `x <= 0` when `x` is an integer
 /// (a pole of the true Gamma function).
 pub fn gamma(x: f64) -> CalcResult<f64> {
-    factor(x - 1.0)
+    shifted_gamma(x - 1.0)
 }
 
 /// Euler's Beta function, `B(a, b) = Γ(a) * Γ(b) / Γ(a+b)`.

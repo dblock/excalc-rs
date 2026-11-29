@@ -261,6 +261,33 @@ mod tests {
     }
 
     #[test]
+    fn factor_returns_text_that_evaluates_back_to_its_input() {
+        assert_eq!(
+            evaluate_value("factor(360)").unwrap(),
+            Value::Text("2^3 * 3^2 * 5".to_string())
+        );
+        assert_eq!(
+            evaluate_value("FACTOR(6 * 7)").unwrap(),
+            Value::Text("2 * 3 * 7".to_string())
+        );
+        for n in [2u64, 12, 360, 1024, 561, 999_999_000_001] {
+            let Value::Text(text) = evaluate_value(&format!("factor({n})")).unwrap() else {
+                panic!("factor({n}) should return text");
+            };
+            assert_eq!(evaluate(&text).unwrap(), n as f64, "{text}");
+        }
+        assert_eq!(evaluate("factor(12) + 1"), Err(CalcError::NotANumber));
+        assert_eq!(
+            evaluate_value("factor(0)"),
+            Err(CalcError::DomainError("factor".to_string()))
+        );
+        assert!(matches!(
+            evaluate_value("factor(1, 2)"),
+            Err(CalcError::WrongArgCount { .. })
+        ));
+    }
+
+    #[test]
     fn base_conversion_result_cannot_be_used_numerically() {
         assert_eq!(evaluate("hex(255)"), Err(CalcError::NotANumber));
         assert_eq!(evaluate("1 + hex(255)"), Err(CalcError::NotANumber));
