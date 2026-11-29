@@ -28,6 +28,7 @@
 | `triangular(n)` | The `n`-th triangular number, `n(n+1)/2` | `N -> N` | `triangular(10)` → `55` |
 | `pentagonal(n)` | The `n`-th pentagonal number, `n(3n-1)/2` | `N -> N` | `pentagonal(10)` → `145` |
 | `hexagonal(n)` | The `n`-th hexagonal number, `n(2n-1)` | `N -> N` | `hexagonal(10)` → `190` |
+| `factor(n)` | The prime factorization of `n` as text, primes in increasing order with exponents on repeated factors | `N+ -> string` | `factor(360)` → `"2^3 * 3^2 * 5"` |
 | `carmichael(n)` | The Carmichael function `λ(n)`, the smallest `m` such that `a^m == 1 (mod n)` for every `a` coprime to `n` | `N+ -> N` | `carmichael(561)` → `80` |
 | `aliquot(n)` | Sum of `n`'s proper divisors (all divisors except `n` itself), i.e. `sigma(n, 1) - n` | `N+ -> N` | `aliquot(220)` → `284` |
 | `amicable?(n)` | Whether `n` is part of an amicable pair (`n != m` where `m = aliquot(n)` and `aliquot(m) = n`) | `N+ -> {0, 1}` | `amicable?(220)` → `1` |
@@ -45,6 +46,8 @@
 - `mersennegen`/`mersgen`/`genmers` search generators `p` in `[2, 63]` (the largest range for which `2^p - 1` fits exactly in a `u64`), rather than a hardcoded list of known Mersenne primes.
 - `perfect` relates directly to Mersenne primes: if `2^p - 1` is prime, then `2^(p-1) * (2^p - 1)` is an even perfect number, and every known even perfect number arises this way.
 - `fermat(k)` computes the formula generically for any `k` in `[0, 9]` (`2^512 + 1` at `k = 9` is the largest representable in `f64`), even though only `k <= 4` are known to be prime.
+- `moebius`, `phi`, `carmichael`, and `factor` share one factorization routine: trial division by `2` and then odd candidates up to the square root of the remainder left to factor, stopping as soon as that remainder passes the Miller-Rabin primality test, so a prime or a small factor times a large prime returns immediately. The worst case is a product of two primes near `2^26.5`, about `5 * 10^7` trial divisions.
 - `carmichael(n)` factors `n` into prime powers and takes the `lcm` of `λ(p^e)` over each factor.
+- `factor(n)` is not in the original manual. Like `hex`/`oct`/`bin`, it returns text rather than a number, so its result can only be the entire, final statement of an expression (`factor(12) + 1` is an error). The text is itself a valid expression that evaluates back to `n`, e.g. `2^3 * 3^2 * 5` → `360`. `factor(1)` is `"1"` (the empty product), a prime returns itself, and `0`, negative, and fractional input are domain errors.
 - `order(a, n)` brute-forces `k` from `1` up to `phi(n)` (the order is guaranteed to divide `phi(n)` when `gcd(a, n) = 1`).
 - `jacobi(a, n)` uses the standard iterative reciprocity algorithm (repeated factoring out powers of `2` with sign flips based on `n mod 8`, then swapping via reciprocity), not a naive Legendre-symbol-per-prime-factor approach.

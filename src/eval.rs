@@ -278,8 +278,8 @@ pub fn eval(expr: &Expr, ctx: &Context) -> CalcResult<Value> {
             if lower == "if" {
                 return Ok(Value::Number(eval_conditional(arg_exprs, ctx)?));
             }
-            if matches!(lower.as_str(), "hex" | "oct" | "bin") {
-                return eval_base_conversion(&lower, arg_exprs, ctx);
+            if matches!(lower.as_str(), "hex" | "oct" | "bin" | "factor") {
+                return eval_text_function(&lower, arg_exprs, ctx);
             }
             let mut args = Vec::with_capacity(arg_exprs.len());
             for a in arg_exprs {
@@ -323,17 +323,19 @@ fn eval_user_function(
 }
 
 /// `hex(n)`, `oct(n)`, `bin(n)`: format a non-negative integer as a string
-/// in the given base. Only meaningful as a whole expression (its result
-/// can't be combined into further arithmetic), so it's handled here rather
-/// than in `call_function`, which only ever returns numbers.
-fn eval_base_conversion(name: &str, arg_exprs: &[Expr], ctx: &Context) -> CalcResult<Value> {
+/// in the given base; `factor(n)`: format its prime factorization. Only
+/// meaningful as a whole expression (the result can't be combined into
+/// further arithmetic), so they're handled here rather than in
+/// `call_function`, which only ever returns numbers.
+fn eval_text_function(name: &str, arg_exprs: &[Expr], ctx: &Context) -> CalcResult<Value> {
     expect_args(name, arg_exprs, 1)?;
     let n = eval_numeric(&arg_exprs[0], ctx)?;
     let text = match name {
         "hex" => base::hex(n)?,
         "oct" => base::oct(n)?,
         "bin" => base::bin(n)?,
-        _ => unreachable!("eval_base_conversion only called for hex/oct/bin"),
+        "factor" => numbertheory::factor(n)?,
+        _ => unreachable!("eval_text_function only called for hex/oct/bin/factor"),
     };
     Ok(Value::Text(text))
 }

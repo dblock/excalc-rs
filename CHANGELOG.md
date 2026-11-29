@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- [#21](https://github.com/dblock/excalc-rs/pull/21): Add `factor(n)`, which returns the prime factorization of `n` as text that evaluates back to `n` (e.g. `factor(360)` → `"2^3 * 3^2 * 5"`), and speed up the shared factorization behind `moebius`, `phi`, and `carmichael` by testing only odd divisors and stopping once the remainder is prime - [@dblock](https://github.com/dblock).
+
 ## [0.3.4] - 2026-11-24
 
 ### Added

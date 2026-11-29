@@ -57,6 +57,7 @@ claude
 cli
 cmd
 codebase
+cofactor
 combinatorial
 cond
 coprime
