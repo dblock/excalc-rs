@@ -967,6 +967,31 @@ mod tests {
     }
 
     #[test]
+    fn factors_primes_in_o_log_n() {
+        // As announced: a prime, here the Mersenne prime `M_31`, factors as
+        // itself straight after the primality check.
+        assert_eq!(factor(2_147_483_647.0).unwrap(), "2147483647");
+    }
+
+    #[test]
+    fn factors_compound_numbers_of_the_form_mersenne_prime_plus_one() {
+        // The unannounced follow-up: `M_p + 1 = 2^p` for every Mersenne prime
+        // `M_p` that fits in a `u64`, computed exactly rather than via `f64`.
+        let generators: Vec<u64> = (2..=63u64)
+            .filter(|&p| is_prime_u64(p) && is_prime_u64((1u64 << p) - 1))
+            .collect();
+        assert_eq!(generators, vec![2, 3, 5, 7, 13, 17, 19, 31, 61]);
+        for p in generators {
+            let mersenne_prime = (1u64 << p) - 1;
+            assert_eq!(prime_factorize(mersenne_prime + 1), vec![(2, p as u32)]);
+            assert_eq!(
+                factor((mersenne_prime + 1) as f64).unwrap(),
+                format!("2^{p}")
+            );
+        }
+    }
+
+    #[test]
     fn factor_rejects_zero_negative_and_fractional_input() {
         for bad in [0.0, -6.0, 1.5] {
             assert_eq!(
