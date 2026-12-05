@@ -19,12 +19,12 @@ jobs:
       group: msi-${{ github.ref }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Cache cargo-wix binary
         id: cache-cargo-wix
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cargo-wix.exe
           key: cargo-wix-0.3.9-${{ runner.os }}
@@ -71,7 +71,7 @@ jobs:
           Set-Content Vestris.Excalc.preview.yaml $singleton -Encoding utf8NoBOM
           winget validate --manifest Vestris.Excalc.preview.yaml
       - name: Upload prepared release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: excalc-current
           if-no-files-found: error

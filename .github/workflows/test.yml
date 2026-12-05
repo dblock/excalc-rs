@@ -28,7 +28,7 @@ jobs:
           - { os: macos-latest, check: test-macos-arm64 }
           - { os: windows-latest, check: test-windows-x86_64 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
