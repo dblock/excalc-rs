@@ -79,7 +79,7 @@ jobs:
           key: dylint-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml', '.github/workflows/lint.yml') }}
       - name: Install Dylint
         if: steps.tested.outputs.skip != 'true'
-        run: cargo install cargo-dylint dylint-link --version 6.3.2 --locked
+        run: cargo install cargo-dylint dylint-link --version 6.4.0 --locked
       - name: Dylint
         if: steps.tested.outputs.skip != 'true'
         env:
