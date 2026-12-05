@@ -39,7 +39,7 @@ default = ["mcp"]
 mcp = ["dep:rmcp", "dep:tokio", "dep:serde", "dep:anyhow"]
 
 [dependencies]
-thiserror = "1"
+thiserror = "2"
 clap = { version = "4", features = ["derive"] }
 rand = "0.10"
 rustyline = "15"
