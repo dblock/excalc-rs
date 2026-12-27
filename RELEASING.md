@@ -1,11 +1,11 @@
 # Releasing
 
-Releases use [rust-crate-release](https://github.com/dblock/rust-crate-release), pinned to `v0.1.2` in `.github/workflows/release.yml`. The workflow validates and publishes the crate through crates.io Trusted Publishing, versions the changelog, pushes the release commit and tag, creates the GitHub release, and prepares the next patch version in `Cargo.toml` and `Cargo.lock`. The same run builds the portable archives and MSI. The [dblock/tap](https://github.com/dblock/homebrew-tap) Homebrew formula is generated from those archives by that repository. Stable WinGet submissions are a separate manual step.
+Releases use [rust-crate-release](https://github.com/dblock/rust-crate-release), pinned to a release commit in `.github/workflows/release.yml` that Dependabot updates. The workflow validates and publishes the crate through crates.io Trusted Publishing, versions the changelog, pushes the release commit and tag, creates the GitHub release, and prepares the next patch version in `Cargo.toml` and `Cargo.lock`. The same run builds the portable archives and MSI. The [dblock/tap](https://github.com/dblock/homebrew-tap) Homebrew formula is generated from those archives by that repository. Stable WinGet submissions are a separate manual step.
 
 ## One-time setup
 
 1. In GitHub **Settings → Environments**, create `release` and restrict deployments to `master`.
-2. On the `excalc` crate's [Settings → Trusted Publishing](https://crates.io/crates/excalc/settings) page, configure a GitHub publisher for owner `dblock`, repository `excalc-rs`, workflow `release.yml`, and environment `release`. Replace the previous publisher with a blank environment; the reusable workflow requires `release`.
+2. On the `excalc` crate's [Settings → Trusted Publishing](https://crates.io/crates/excalc/settings) page, configure a GitHub publisher for owner `dblock`, repository `excalc-rs`, workflow `release.yml`, and environment `release`. Replace the previous publisher with a blank environment; the publish job uses `release`.
 3. Ensure repository rules permit ordinary bot pushes to `master` and creation of `vX.Y.Z` tags. A required-PR or required-status-check rule can block release commits even with `contents: write`. Keep force-push and deletion protections.
 
 The workflow uses the built-in `GITHUB_TOKEN` and `id-token: write`; no Cargo-token secret, separate authentication action, or local `cargo login` is required. `actions: read` allows rcr to verify its immutable recovery artifact before publishing.
@@ -51,7 +51,7 @@ gh workflow run release.yml --repo dblock/excalc-rs --ref master -f version=0.4.
 
 **This publishes a real release.** For example, releasing `0.3.1` creates `v0.3.1` and then commits `0.3.2` for development. Do not publish, tag, or create the GitHub release manually. Releases created with `GITHUB_TOKEN` do not trigger another release workflow, so artifact and distribution jobs depend on rcr's output in this same run and check out the release tag, not the next-development commit.
 
-Publishing is one-way: a version can never be replaced or deleted, only yanked. A failed run may already have published the crate or pushed its tag. Inspect the run summary, crates.io, remote refs, and [rcr's recovery guidance](https://github.com/dblock/rust-crate-release/blob/v0.1.2/docs/recovery.md) before retrying. Do not blindly dispatch again or change already-published package contents.
+Publishing is one-way: a version can never be replaced or deleted, only yanked. A failed run may already have published the crate or pushed its tag. Inspect the run summary, crates.io, remote refs, and [rcr's recovery guidance](https://github.com/dblock/rust-crate-release/blob/master/docs/recovery.md) before retrying. Do not blindly dispatch again or change already-published package contents.
 
 ## 4. Verify the release workflow
 
