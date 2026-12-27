@@ -23,11 +23,30 @@ env:
 jobs:
   publish:
     name: Release crate
-    if: inputs.tag == ''
-    uses: dblock/rust-crate-release/.github/workflows/release.yml@v0.1.2
-    with:
-      tool-ref: v0.1.2
-      version: ${{ inputs.version }}
+    if: github.ref == 'refs/heads/master' && inputs.tag == ''
+    runs-on: ubuntu-latest
+    environment: release
+    concurrency:
+      group: rcr-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      CARGO_TERM_COLOR: auto
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Release
+        id: release
+        uses: dblock/rust-crate-release@2a837f8e6fc5f40601749cf8f3c6f9064d716946 # v0.1.2
+        with:
+          version: ${{ inputs.version }}
 
   release-tag:
     name: Resolve artifact release
@@ -67,13 +86,14 @@ jobs:
           - { target: x86_64-unknown-linux-musl, runner: ubuntu-22.04, format: tar }
           - { target: x86_64-pc-windows-msvc, runner: windows-2022, format: zip }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.RELEASE_TAG }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           targets: ${{ matrix.entry.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: release-${{ matrix.entry.target }}
       - name: Install musl tools
@@ -127,14 +147,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.RELEASE_TAG }}
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Cache cargo-wix binary
         id: cache-cargo-wix
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-wix.exe
           key: cargo-wix-0.3.9-${{ runner.os }}
