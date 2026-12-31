@@ -35,7 +35,7 @@ jobs:
       - name: Check local test claim
         id: tested
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner
-        uses: dblock/already-tested@7dadeffe162d2223466a7103698072c56fd26a17 # v0.2.0
+        uses: dblock/already-tested@6d90372410f8cf745d63ca0b459824372455ea81 # v0.5.0
         with:
           check: ${{ matrix.entry.check }}
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
