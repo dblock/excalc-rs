@@ -44,7 +44,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Release
         id: release
-        uses: dblock/rust-crate-release@2a837f8e6fc5f40601749cf8f3c6f9064d716946 # v0.1.2
+        uses: dblock/rust-crate-release@05b5cbfc8f6b5a938ec55d5aec911bd7f8f058de # v0.8.0
         with:
           version: ${{ inputs.version }}
 
